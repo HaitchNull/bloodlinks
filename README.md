@@ -48,6 +48,23 @@ blood build bloodlinks.main -o bloodlinks
 The project declares no network capability (only environment, stdio, and process access for the
 local clipboard helpers).
 
+## Releases
+
+Prebuilt binaries are attached to GitHub Releases:
+
+| Target | Asset |
+| --- | --- |
+| Linux x86-64 | `bloodlinks-<version>-linux-x64.tar.gz` |
+| macOS Apple Silicon | `bloodlinks-<version>-macos-arm64.tar.gz` |
+| Windows x86-64 | `bloodlinks-<version>-windows-x64.zip` |
+
+Each archive contains the binary, `LICENSE`, and `README.md`. `SHA256SUMS.txt` is published with
+each release. The Linux build is produced on Ubuntu 24.04 and requires glibc 2.39 or newer. Intel
+Macs are not prebuilt yet; build from source with a Blood compiler on that machine.
+
+Releases are built by `.github/workflows/release.yml` on native Linux, macOS, and Windows runners
+when a `v*` tag is pushed.
+
 ## Usage
 
 ```text
