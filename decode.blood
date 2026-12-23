@@ -1,0 +1,53 @@
+/// Extracts and percent-decodes the destination URL from a Microsoft ATP Safe Links URL.
+namespace bloodlinks
+
+/// Failures from decoding an ATP Safe Links URL.
+@derive(Copy, std.Eq, std.Show)
+pub enum DecodeError {
+    /// The clipboard or supplied input was empty.
+    EmptyInput,
+    /// The input does not contain a `url=` query parameter.
+    MissingUrlParameter,
+    /// The `url=` parameter had no value before the next `&`.
+    EmptyUrlValue,
+}
+
+/// Human-readable message for a decode failure.
+pub fn decode_error_message(e: DecodeError) -> str {
+    match e {
+        .EmptyInput => "nothing to decode (input is empty)",
+        .MissingUrlParameter => "not an ATP Safe Links URL (no 'url=' parameter found)",
+        .EmptyUrlValue => "the 'url=' parameter is empty",
+    }
+}
+
+/// Decodes a Safe Links URL. The `url=` parameter value is taken up to the next `&` and
+/// percent-decoded using std.enc. `+` is preserved as a literal plus, matching Python's
+/// urllib.parse.unquote and ATP Safe Links URL encoding.
+pub fn decode_safe_link(input: str) -> str fails { DecodeError } {
+    let trimmed: str = input.trim()
+    let b: [u8] = trimmed
+    if b.len == 0u64 {
+        fail DecodeError.EmptyInput
+    }
+    let marker = std.bytes.find(b, 0u64, b.len, b"url=")
+    if marker >= b.len {
+        fail DecodeError.MissingUrlParameter
+    }
+    let value_start: u64 = marker + 4u64
+    if value_start >= b.len {
+        fail DecodeError.EmptyUrlValue
+    }
+    let amp: u64 = std.bytes.find_byte(b, value_start, b.len, '&')
+    let value_end: u64 = if amp < b.len { amp } else { b.len }
+    if value_end <= value_start {
+        fail DecodeError.EmptyUrlValue
+    }
+    let encoded: str = trimmed[value_start..value_end].clone()
+    let out: str = ""
+    std.enc.push_percent_decode_lossy(mut out, encoded)
+    if out.len() == 0u64 {
+        fail DecodeError.EmptyUrlValue
+    }
+    out
+}

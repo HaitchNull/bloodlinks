@@ -1,0 +1,45 @@
+namespace bloodlinks
+
+test "decodes a standard ATP Safe Links URL" {
+    let input: str = "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fpath%3Fa%3D1%26b%3D2&data=05%7C01%7Cuser%40example.com%7Cabc%7C&reserved=0"
+    assert decode_safe_link(input)? == "https://example.com/path?a=1&b=2"
+}
+
+test "decodes UTF-8, spaces, and plus signs" {
+    let input: str = "https://safelinks.example/?url=https%3A%2F%2Fexample.com%2F%E6%9D%B1%E4%BA%AC%3Fq%3Da%2Bb%20c&data=x"
+    assert decode_safe_link(input)? == "https://example.com/東京?q=a+b c"
+}
+
+test "accepts url before other query parameters and trims whitespace" {
+    let input: str = "  https://safelinks.example/?foo=1&url=https%3A%2F%2Fexample.com%2Fx&data=y&reserved=0\n"
+    assert decode_safe_link(input)? == "https://example.com/x"
+}
+
+test "rejects missing url parameter, empty url, and empty input" {
+    let missing: bool = try {
+        let _ = decode_safe_link("https://safelinks.example/?data=x")?
+        false
+    } catch {
+        DecodeError.MissingUrlParameter => true,
+        _ => false,
+    }
+    assert missing
+
+    let empty: bool = try {
+        let _ = decode_safe_link("https://safelinks.example/?url=&data=x")?
+        false
+    } catch {
+        DecodeError.EmptyUrlValue => true,
+        _ => false,
+    }
+    assert empty
+
+    let blank: bool = try {
+        let _ = decode_safe_link("  \n")?
+        false
+    } catch {
+        DecodeError.EmptyInput => true,
+        _ => false,
+    }
+    assert blank
+}

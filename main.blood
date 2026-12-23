@@ -1,0 +1,104 @@
+/// bloodlinks: decode Microsoft ATP Safe Links URLs from the clipboard or argv.
+namespace bloodlinks
+
+priv const VERSION: str = "0.1.0"
+priv const MAX_INPUT: u64 = 1_048_576u64
+
+priv const USAGE: str = "bloodlinks ${VERSION} - decode Microsoft ATP Safe Links URLs\n\nUSAGE:\n    bloodlinks [OPTIONS] [SAFE_LINK]\n\nARGUMENTS:\n    SAFE_LINK    ATP Safe Links URL to decode. If omitted, read from the clipboard.\n\nOPTIONS:\n    -n, --no-copy     Do not write the decoded URL back to the clipboard\n        --no-color    Disable ANSI colors\n    -h, --help        Show this help\n    -V, --version     Show the version\n\nBy default bloodlinks reads the clipboard, prints the ATP Safe Links URL and the decoded\noriginal URL, then copies the original URL back to the clipboard. NO_COLOR is respected.\n"
+
+priv fn print_usage() needs { std.sys.Stdio } {
+    std.sys.Stdio.write_out(USAGE) ?? ()
+}
+
+priv fn print_io_error(context: str, e: std.sys.IoError) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("bloodlinks: $context: ${std.sys.IoKind.message(e.kind)}")
+}
+
+priv fn run(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Process, std.sys.Env } {
+    let no_copy: bool = false
+    let no_color: bool = false
+    let input: Option<str> = .None
+    let pos_count: u64 = 0u64
+    for i in 0..args.len() {
+        let a: str = args[i]
+        if a == "--help" || a == "-h" {
+            print_usage()
+            return 0
+        } else if a == "--version" || a == "-V" {
+            std.sys.Stdio.write_out("bloodlinks ${VERSION}\n") ?? ()
+            return 0
+        } else if a == "--no-copy" || a == "-n" {
+            no_copy = true
+        } else if a == "--no-color" {
+            no_color = true
+        } else if a.starts_with("-") {
+            std.sys.Stdio.eprintln("bloodlinks: unknown option '$a'")
+            return 2
+        } else if pos_count == 0u64 {
+            input = .Some(a.clone())
+            pos_count = 1u64
+        } else {
+            std.sys.Stdio.eprintln("bloodlinks: expected at most one SAFE_LINK argument")
+            return 2
+        }
+    }
+
+    let source: str = match input {
+        .Some(value) => value.clone(),
+        .None => {
+            let r: Result<str, std.sys.IoError> = try {
+                Result.Ok { value: read_clipboard(MAX_INPUT)? }
+            } catch {
+                e => Result.Err { error: e }
+            }
+            match r {
+                .Ok { value } => value.clone(),
+                .Err { error } => {
+                    print_io_error("clipboard read", error)
+                    return 1
+                },
+            }
+        },
+    }
+
+    let decoded: str = try {
+        decode_safe_link(source.clone())?
+    } catch {
+        e => {
+            std.sys.Stdio.eprintln("bloodlinks: ${decode_error_message(e)}")
+            return 1
+        },
+    }
+
+    let use_color: bool = !no_color && (std.sys.Env.var("NO_COLOR") is .None)
+    let green: str = if use_color { "\x1b[32m" } else { "" }
+    let red: str = if use_color { "\x1b[31m" } else { "" }
+    let reset: str = if use_color { "\x1b[0m" } else { "" }
+    let shown: str = source.trim()
+    std.sys.Stdio.write_out("${green}ATP Safe Links URL: ${reset}$shown\n") ?? ()
+    std.sys.Stdio.write_out("${red}Original URL: ${reset}$decoded\n") ?? ()
+
+    if !no_copy {
+        let r: Result<(), std.sys.IoError> = try {
+            write_clipboard(decoded)?
+            Result.Ok { value: () }
+        } catch {
+            e => Result.Err { error: e }
+        }
+        match r {
+            .Ok { .. } => (),
+            .Err { error } => {
+                print_io_error("clipboard write", error)
+                return 1
+            },
+        }
+    }
+    0
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.SystemEnv, std.sys.SystemStdio, std.sys.SystemProcess } {
+        let args: Vec<str> = std.os.args()
+        run(args)
+    }
+}
