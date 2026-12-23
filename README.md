@@ -123,4 +123,4 @@ The clipboard helpers are:
 
 MIT. See [LICENSE](LICENSE).
 
-Credits to the original `safe_links` project by CGCFAD / HaitchNull for the idea and behavior.
+Credits to the original `safe_links` project by HaitchNull for the idea and behavior.
