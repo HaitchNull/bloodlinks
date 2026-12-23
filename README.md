@@ -1,4 +1,4 @@
-# bloodlinks
+# bloodlinks 🩸
 
 `bloodlinks` is a native [Blood](https://github.com/anomalyco/blood) tool for decoding Microsoft
 Defender for Office 365 ATP Safe Links URLs. Copy a Safe Links URL from an email, run `bloodlinks`,
