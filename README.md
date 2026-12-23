@@ -1,36 +1,15 @@
 # bloodlinks
 
-`bloodlinks` is a native [Blood](https://github.com/anomalyco/blood) rewrite of the original
-[`safe_links`](https://github.com/HaitchNull/safe_links) Python utility.
-
-It decodes Microsoft Defender for Office 365 ATP Safe Links URLs. Copy a Safe Links URL from an
-email, run `bloodlinks`, and it prints both the wrapped Safe Links URL and the original destination
-URL, then puts the decoded URL back on your clipboard.
+`bloodlinks` is a native [Blood](https://github.com/anomalyco/blood) tool for decoding Microsoft
+Defender for Office 365 ATP Safe Links URLs. Copy a Safe Links URL from an email, run `bloodlinks`,
+and it prints both the wrapped Safe Links URL and the original destination URL, then puts the
+decoded URL back on your clipboard.
 
 ```text
 $ bloodlinks
 ATP Safe Links URL: https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fpath%3Fa%3D1%26b%3D2&data=05%7C...&reserved=0
 Original URL: https://example.com/path?a=1&b=2
 ```
-
-## Why a Blood rewrite
-
-The original `safe_links` was a 40-line Python script depending on `pyperclip` and `urllib3`.
-`bloodlinks` is a single native binary with no Python runtime, no pip install, and no third-party
-packages. Only the Blood standard library is used.
-
-Improvements over the original script:
-
-- Single native binary; no runtime or package dependencies.
-- Clipboard access on macOS, Windows, and Linux through the OS clipboard helpers.
-- Accepts a Safe Links URL as an argument in addition to reading the clipboard.
-- `--no-copy` decodes and prints without modifying the clipboard.
-- `--no-color` and the `NO_COLOR` environment variable disable ANSI colors.
-- Clear errors and exit codes for empty input, a missing `url=` parameter, and an empty `url=`.
-- Handles UTF-8, query parameters before `url=`, any parameter after the encoded URL (not only
-  `&data`), surrounding whitespace, and literal `+` characters.
-- Does not clear the terminal, so history and previous output remain visible.
-- Unit-tested URL decoding.
 
 ## Requirements
 
@@ -106,7 +85,7 @@ Exit codes:
 1. Reads the clipboard (or the `SAFE_LINK` argument) as text, up to 1 MiB.
 2. Finds the first `url=` query parameter and takes its value up to the next `&`.
 3. Percent-decodes the value using `std.enc.push_percent_decode_lossy`. `+` is preserved as a
-   literal plus, matching Python's `urllib.parse.unquote`; invalid UTF-8 is replaced with U+FFFD.
+   literal plus; invalid UTF-8 is replaced with U+FFFD.
 4. Prints the Safe Links URL in green and the original URL next to a red label.
 5. Writes the decoded original URL back to the clipboard unless `--no-copy` was supplied.
 
@@ -139,5 +118,3 @@ The clipboard helpers are:
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-Credits to the original `safe_links` project by HaitchNull for the idea and behavior.

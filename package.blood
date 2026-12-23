@@ -1,4 +1,4 @@
-/// bloodlinks: a fast native Blood rewrite of safe_links for decoding Microsoft ATP Safe Links.
+/// bloodlinks: a fast native Blood tool for decoding Microsoft ATP Safe Links.
 Package {
     name: "bloodlinks"
     version: "0.1.0"

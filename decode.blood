@@ -22,8 +22,8 @@ pub fn decode_error_message(e: DecodeError) -> str {
 }
 
 /// Decodes a Safe Links URL. The `url=` parameter value is taken up to the next `&` and
-/// percent-decoded using std.enc. `+` is preserved as a literal plus, matching Python's
-/// urllib.parse.unquote and ATP Safe Links URL encoding.
+/// percent-decoded using std.enc. `+` is preserved as a literal plus, matching ATP Safe Links
+/// URL encoding.
 pub fn decode_safe_link(input: str) -> str fails { DecodeError } {
     let trimmed: str = input.trim()
     let b: [u8] = trimmed
